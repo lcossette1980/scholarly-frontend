@@ -8,7 +8,11 @@ import { isAdmin } from '../../services/admin';
 import PaymentModal from './PaymentModal';
 import { SUBSCRIPTION_PLANS, createCheckoutSession } from '../../services/stripe';
 import { trackPricingStepViewed, trackProAltClicked } from '../../services/analytics';
-
+import {
+  savePendingPaidJob,
+  clearPendingPaidJob,
+  paymentIntentIdFromSecret,
+} from '../../services/pendingPaidJob';
 import toast from 'react-hot-toast';
 
 // Pro ($19.99/mo) includes 10 pages a month, then $1.00 / $2.00 per page
@@ -149,6 +153,18 @@ const PricingConfirmationStep = ({
         jobMetadata
       );
 
+      // Save the job request before confirming: a 3D Secure redirect
+      // reloads the page, and the wizard resumes from this on return.
+      savePendingPaidJob({
+        paymentIntentId:
+          paymentData.payment_intent_id ||
+          paymentIntentIdFromSecret(paymentData.client_secret),
+        sources: selectedSources,
+        outline,
+        settings,
+        tier: selectedTier,
+      });
+
       // Store client secret for Stripe Elements
       setPaymentClientSecret(paymentData.client_secret);
 
@@ -180,6 +196,7 @@ const PricingConfirmationStep = ({
         throw new Error('Invalid response from server - no job ID received');
       }
 
+      clearPendingPaidJob();
       setJobId(response.job_id);
       setShowPaymentModal(false);
       toast.success('Payment successful! Starting generation...');
