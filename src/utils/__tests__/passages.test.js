@@ -55,3 +55,25 @@ describe('quotablePassagesOf', () => {
     expect(quotablePassagesOf({ notable_passages: [null, real, undefined] })).toEqual([real]);
   });
 });
+
+// Every surface that renders or exports a passage goes through the filter.
+// Checked structurally, because the three call sites are in files whose own
+// imports (docx, framer-motion, react-router) make them awkward to render here.
+describe('no surface bypasses the filter', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+
+  it.each([
+    ['pages/CreateEntryPage.js'],
+    ['components/EntryViewModal.js'],
+    ['utils/wordExportUtils.js'],
+    ['utils/exportUtils.js'],
+  ])('%s uses quotablePassagesOf', (file) => {
+    const source = read(file);
+    expect(source).toContain('quotablePassagesOf');
+    // No raw `entry.notable_passages || entry.key_quotes` fallback left, which
+    // is the shape that bypassed the filter.
+    expect(source).not.toMatch(/\.notable_passages\s*\|\|\s*\w+\.key_quotes/);
+  });
+});

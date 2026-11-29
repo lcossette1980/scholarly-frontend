@@ -15,6 +15,7 @@ import {
   TabStopType,
   TabStopPosition
 } from 'docx';
+import { quotablePassagesOf } from './passages';
 import { cleanMarkdownContent, parseMarkdownToDocxElements, extractFormattedText } from './markdownCleaner';
 import { wordExportConfig } from '../config/wordExportConfig';
 
@@ -471,8 +472,12 @@ const createEntrySection = (entry, index) => {
     renderTextSection(perspectiveContent);
   }
 
-  // Notable Passages: prefer notable_passages, fall back to key_quotes
-  const passagesContent = entry.notable_passages || entry.key_quotes;
+  // Notable Passages: prefer notable_passages, fall back to key_quotes, and
+  // never export a passage the source does not contain. The old backend wrote
+  // invented quotes with page "N/A" when extraction failed, and entries saved
+  // then still hold them — an exported document is the worst place for one,
+  // because the user may hand it to a supervisor as their own citation.
+  const passagesContent = quotablePassagesOf(entry);
   if (passagesContent && passagesContent.length > 0) {
     paragraphs.push(
       new Paragraph({
