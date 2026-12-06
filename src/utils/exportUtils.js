@@ -1,6 +1,7 @@
 // src/utils/exportUtils.js
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, PageBreak } from 'docx';
 import { exportToWord } from './wordExportUtils';
+import { quotablePassagesOf } from './passages';
 
 export const exportToBibliography = async (entries, format = 'word') => {
     if (format === 'word') {
@@ -284,7 +285,10 @@ export const exportToBibliography = async (entries, format = 'word') => {
       }
       
       // Key Quotes
-      if (entry.key_quotes && entry.key_quotes.length > 0) {
+      // Never export a passage the source does not contain: the old backend
+      // wrote invented quotes with page "N/A", and saved entries still hold them.
+      const exportableQuotes = quotablePassagesOf(entry);
+      if (exportableQuotes.length > 0) {
         paragraphs.push(
           new Paragraph({
             children: [
@@ -302,7 +306,7 @@ export const exportToBibliography = async (entries, format = 'word') => {
           })
         );
         
-        entry.key_quotes.forEach((quote, index) => {
+        exportableQuotes.forEach((quote, index) => {
           paragraphs.push(
             new Paragraph({
               children: [

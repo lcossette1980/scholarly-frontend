@@ -2,6 +2,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { quotablePassagesOf } from '../utils/passages';
 
 const EntryViewModal = ({ entry, onClose }) => {
   const getSourceInfo = () => {
@@ -97,11 +98,12 @@ const EntryViewModal = ({ entry, onClose }) => {
                 </Section>
               )}
 
-              {/* Notable Passages */}
-              {((entry.notable_passages && entry.notable_passages.length > 0) || (entry.key_quotes && entry.key_quotes.length > 0)) && (
+              {/* Notable Passages. Filtered: saved entries from before the
+                  backend fix still hold invented quotes with page "N/A". */}
+              {quotablePassagesOf(entry).length > 0 && (
                 <Section title="Notable Passages">
                   <div className="space-y-3">
-                    {(entry.notable_passages || entry.key_quotes).map((passage, index) => (
+                    {quotablePassagesOf(entry).map((passage, index) => (
                       <div key={index} className="bg-secondary-50 border-l-2 border-primary p-4 rounded-r-xl">
                         <p className="text-secondary-700 italic text-sm mb-1">"{passage.text || passage.quote || passage}"</p>
                         {passage.page && (

@@ -28,6 +28,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FadeIn, ScaleIn } from '../components/motion';
 import toast from 'react-hot-toast';
 import { exportToBibliography } from '../utils/exportUtils';
+import { quotablePassagesOf } from '../utils/passages';
 import SEO from '../components/SEO';
 
 const CreateEntryPage = () => {
@@ -411,6 +412,8 @@ const CreateEntryPage = () => {
     setRssArticles([]);
     setSelectedRssArticles([]);
   };
+
+  const quotablePassages = quotablePassagesOf(bibliographyEntry);
 
   return (
     <div className="min-h-screen bg-secondary-50/40 py-8">
@@ -955,15 +958,14 @@ const CreateEntryPage = () => {
                       )}
 
                       {/* Notable Passages */}
-                      {((bibliographyEntry.notable_passages && bibliographyEntry.notable_passages.length > 0) ||
-                        (bibliographyEntry.key_quotes && bibliographyEntry.key_quotes.length > 0)) && (
-                        <div className="card-floating bg-secondary-50 rounded-lg p-6">
-                          <h3 className="font-bold text-secondary-900 mb-4 text-lg flex items-center space-x-2">
-                            <Quote className="w-5 h-5 text-primary" />
-                            <span>Notable Passages</span>
-                          </h3>
+                      <div className="card-floating bg-secondary-50 rounded-lg p-6">
+                        <h3 className="font-bold text-secondary-900 mb-4 text-lg flex items-center space-x-2">
+                          <Quote className="w-5 h-5 text-primary" />
+                          <span>Notable Passages</span>
+                        </h3>
+                        {quotablePassages.length > 0 ? (
                           <div className="space-y-3">
-                            {(bibliographyEntry.notable_passages || bibliographyEntry.key_quotes).map((passage, index) => (
+                            {quotablePassages.map((passage, index) => (
                               <div key={index} className="bg-white rounded-lg p-4 border border-secondary-300/20">
                                 <p className="text-secondary-900/90 italic leading-relaxed">
                                   "{cleanMarkdownFormatting(passage.text)}"
@@ -976,8 +978,21 @@ const CreateEntryPage = () => {
                               </div>
                             ))}
                           </div>
-                        </div>
-                      )}
+                        ) : (
+                          /* Honest empty state (UX 2B-1 rule 2). Showing nothing
+                             would be truthful but unhelpful: the user uploaded a
+                             source and wants to know why there are no quotes. */
+                          <div className="bg-white rounded-lg p-4 border border-secondary-300/20">
+                            <p className="text-secondary-900/90 leading-relaxed">
+                              We couldn't pull quotable passages from this source.
+                            </p>
+                            <p className="text-sm text-secondary-600 mt-2">
+                              Scanned PDFs often have no text layer, and a DOI lookup doesn't always
+                              include the full text. Importing the full PDF usually fixes it.
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
