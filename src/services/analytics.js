@@ -17,13 +17,25 @@
 //   - Property values must be primitives (string / number / boolean) —
 //     Vercel Analytics drops objects silently
 //
-// Failure mode: track() is safe to call before the SDK has loaded; it
-// queues. If the env var isn't set or the user has a blocker, we just
-// swallow the error.
+// Failure mode: track() alone silently drops events fired before
+// <Analytics /> mounts, so safeTrack creates the queue first
+// (ensureVercelQueue). If the user has a blocker, we just swallow the error.
 
 import { track as vercelTrack } from '@vercel/analytics/react';
 
 const isProd = process.env.NODE_ENV === 'production';
+
+// <Analytics /> (App.js) creates window.va in an effect that runs after the
+// page's own effects, so events fired on a fresh load (e.g. signup_view on
+// a direct /signup visit) were silently dropped. Create the library's queue
+// first; the injected script drains window.vaq. Same shape as the library's
+// own initQueue, and a no-op once window.va exists.
+export function ensureVercelQueue() {
+  if (typeof window === 'undefined' || window.va) return;
+  window.va = function va(...params) {
+    (window.vaq = window.vaq || []).push(params);
+  };
+}
 
 function safeTrack(eventName, properties = {}) {
   try {
@@ -34,6 +46,7 @@ function safeTrack(eventName, properties = {}) {
       console.log('[analytics]', eventName, properties);
       return;
     }
+    ensureVercelQueue();
     vercelTrack(eventName, properties);
   } catch (e) {
     // Never let analytics throw into the UI.
@@ -96,6 +109,24 @@ export const trackContentGenerationStart = (tier, pages) =>
 /** Document generation job completed successfully. */
 export const trackContentGenerationComplete = (tier, pages, durationMs) =>
   safeTrack('content_generation_complete', { tier, pages, durationMs });
+
+/** 2B2: a topics/outline generation succeeded (plan: free|student|researcher). */
+export const trackOutlineGenerated = (plan) =>
+  safeTrack('outline_generated', { plan });
+
+/** 2B2: the pay-per-page step was shown. */
+export const trackPricingStepViewed = (pages, tier, plan, proAltShown) =>
+  safeTrack('pricing_step_viewed', { pages, tier, plan, pro_alt_shown: proAltShown });
+
+/** 2B2: the user chose "Start Pro" on the pricing step. */
+export const trackProAltClicked = () => safeTrack('pro_alt_clicked', {});
+
+/** 2B2: Starter hit the 5-source limit. */
+export const trackSourceLimitReached = () => safeTrack('source_limit_reached', {});
+
+/** Upsell click (offer: plus|pro, location e.g. source_limit). */
+export const trackUpsellCtaClicked = (offer, location) =>
+  safeTrack('upsell_cta_clicked', { offer, location });
 
 /** A5: a completed draft is shown with some sections as support placeholders. */
 export const trackDraftPartialFailureShown = (failed, total) =>

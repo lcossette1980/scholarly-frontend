@@ -24,7 +24,7 @@
 //   - We use OpenAlex + CrossRef in Research Feeds (not Semantic
 //     Scholar — that integration was deprecated). Keep FAQ accurate.
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Check,
@@ -35,7 +35,11 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { SUBSCRIPTION_PLANS, createCheckoutSession } from '../services/stripe';
+import {
+  SUBSCRIPTION_PLANS,
+  createCheckoutSession,
+  createCustomerPortalSession,
+} from '../services/stripe';
 import { FadeIn } from '../components/motion';
 import toast from 'react-hot-toast';
 import SEO from '../components/SEO';
@@ -47,6 +51,9 @@ import {
 
 const PricingPage = () => {
   const [isLoading, setIsLoading] = useState(null);
+  // Blocks a second click while the first checkout request or redirect is
+  // in flight (a double click once created two subscriptions).
+  const checkoutInFlight = useRef(false);
   const [estimatorPages, setEstimatorPages] = useState(10);
   const [estimatorTier, setEstimatorTier] = useState('standard');
   const { currentUser, userDocument } = useAuth();
@@ -62,6 +69,8 @@ const PricingPage = () => {
       navigate('/dashboard');
       return;
     }
+    if (checkoutInFlight.current) return;
+    checkoutInFlight.current = true;
     setIsLoading(planId);
     try {
       const plan = SUBSCRIPTION_PLANS[planId];
@@ -69,10 +78,24 @@ const PricingPage = () => {
       // redirect fails or the user kills the tab.
       trackCheckoutStart(planId, 'pricing');
       await createCheckoutSession(currentUser.uid, plan.priceId, planId);
+      // Redirecting to Stripe: keep the buttons disabled until the page leaves.
     } catch (error) {
-      console.error('Error creating checkout session:', error);
-      toast.error('Failed to start checkout process');
-    } finally {
+      if (error.code === 'ALREADY_SUBSCRIBED') {
+        toast('You already have a plan. Manage or change it here.');
+        try {
+          await createCustomerPortalSession(currentUser.uid);
+          return; // redirecting to the billing portal
+        } catch (portalError) {
+          console.error('Error opening billing portal:', portalError);
+          toast.error('Could not open the billing portal. Please try again.');
+        }
+      } else if (error.code === 'CHECKOUT_IN_PROGRESS') {
+        toast(error.message);
+      } else {
+        console.error('Error creating checkout session:', error);
+        toast.error('Failed to start checkout process');
+      }
+      checkoutInFlight.current = false;
       setIsLoading(null);
     }
   };
@@ -122,6 +145,7 @@ const PricingPage = () => {
       perPageNote: 'Per-page generation available at $1.49 / $2.49',
       features: [
         '5 lifetime source entries',
+        'Topics & outlines (5 per day)',
         'AI source analysis with page-numbered quotes',
         'All four import methods (PDF, URL, DOI, RSS)',
         'Word & PDF export',
@@ -289,7 +313,7 @@ const PricingPage = () => {
 
                 <button
                   onClick={() => handleSubscribe(card.planId)}
-                  disabled={isLoadingThis || isCurrent}
+                  disabled={!!isLoading || isCurrent}
                   className={`${
                     card.featured ? 'btn btn-primary w-full' : 'btn btn-secondary w-full'
                   } ${isCurrent ? 'opacity-60 cursor-not-allowed' : ''}`}
@@ -646,8 +670,8 @@ const PricingPage = () => {
                   ['Import methods (PDF, URL, DOI, RSS)', true, true, true],
                   ['AI source analysis (arguments, quotes, angles)', true, true, true],
                   ['Page-numbered quote extraction', true, true, true],
-                  ['Topic generator', false, true, true],
-                  ['Outline generator', false, true, true],
+                  ['Topic generator', '5 / day*', true, true],
+                  ['Outline generator', '5 / day*', true, true],
                   ['Voice profiles (5 voices)', false, true, true],
                   ['Document types (17 supported)', false, true, true],
                   ['Citation styles (APA, MLA, Chicago)', true, true, true],
@@ -700,6 +724,7 @@ const PricingPage = () => {
                   <td className="px-5 py-4 text-center">
                     <button
                       onClick={() => handleSubscribe('free')}
+                      disabled={!!isLoading}
                       className="text-xs font-medium text-secondary-700 hover:text-secondary-900 inline-flex items-center gap-1"
                     >
                       Start free <ArrowRight className="w-3 h-3" />
@@ -708,6 +733,7 @@ const PricingPage = () => {
                   <td className="px-5 py-4 text-center">
                     <button
                       onClick={() => handleSubscribe('student')}
+                      disabled={!!isLoading}
                       className="text-xs font-medium text-secondary-700 hover:text-secondary-900 inline-flex items-center gap-1"
                     >
                       Start Plus <ArrowRight className="w-3 h-3" />
@@ -716,6 +742,7 @@ const PricingPage = () => {
                   <td className="px-5 py-4 text-center bg-primary/[0.04]">
                     <button
                       onClick={() => handleSubscribe('researcher')}
+                      disabled={!!isLoading}
                       className="text-xs font-semibold text-primary hover:text-primary-700 inline-flex items-center gap-1"
                     >
                       Start Pro <ArrowRight className="w-3 h-3" />
@@ -725,6 +752,9 @@ const PricingPage = () => {
               </tfoot>
             </table>
           </div>
+          <p className="text-xs text-secondary-500 mt-2">
+            * Starter: 5 topic or outline generations per day, combined.
+          </p>
         </div>
 
         {/* ─────────────────── 6. FAQ ─────────────────── */}
@@ -757,7 +787,7 @@ const PricingPage = () => {
               },
               {
                 q: "What's the real difference between Plus and Pro?",
-                a: 'Plus ($9.99) gives you unlimited sources, the topic & outline generator, and pay-per-page generation. Pro ($19.99) adds 10 included generation pages monthly ($14.90 value), discounted overage rates, and Research Feeds. If you generate more than 7–8 pages a month, Pro is cheaper than Plus.',
+                a: 'Plus ($9.99) gives you unlimited sources, unlimited topic & outline generation (Starter gets 5 a day), and pay-per-page generation. Pro ($19.99) adds 10 included generation pages monthly ($14.90 value), discounted overage rates, and Research Feeds. If you generate more than 7–8 pages a month, Pro is cheaper than Plus.',
               },
               {
                 q: 'What if a generation fails?',
