@@ -13,9 +13,21 @@
  * quotation goes. Both rendered in italics inside quote marks with "p. N/A"
  * underneath.
  *
- * The backend no longer produces either, but **entries saved before that fix
- * still hold them in Firestore and nothing migrates them**, so this filter is
- * what stops those historical rows from going on showing fabricated quotes.
+ * **The backend still produces all three.** This comment previously said it no
+ * longer did, which was true-in-intent when written — the backend fix was
+ * expected to merge alongside this filter — and became false when only the
+ * frontend half landed. The fix is `scholarlyai-backend#14` (`582b0c1`), open
+ * and awaiting merge; verified 2026-12-06 that each of the three strings still
+ * occurs once on backend `main`. So until be#14 lands this filter stops these
+ * passages being **displayed**, not being **written**.
+ *
+ * Entries saved earlier hold them in Firestore as well and **nothing migrates
+ * them**, so even once be#14 merges this filter stays load-bearing for those
+ * historical rows.
+ *
+ * The claim above is dated because it is about another repository's state: that
+ * is exactly the kind of statement that rots silently beside code that still
+ * works. Re-check it rather than trusting it.
  *
  * Deliberately narrow: a passage is dropped only when its page is explicitly
  * "N/A". A missing `page` is kept, because legitimate `key_quotes` entries have
