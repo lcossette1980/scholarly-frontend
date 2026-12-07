@@ -21,9 +21,12 @@
 # build with CI=false, so it could not fail for any lint warning either. QA's
 # phrasing is the one to keep -- a green check that could not fail and ran no
 # tests is worse than no check, because it occupies the place a reader looks
-# for assurance. Once fe#13 merges that same check becomes a real build gate,
-# which is the first genuine automated signal this repo has had; this workflow
-# is the second, and the first that runs a test.
+# for assurance. fe#13 has since merged, so that Vercel check is now a real
+# build gate -- the first genuine automated signal this repo ever had. This
+# workflow was the second and the first to run a test. The `Build (lint gate)`
+# step below is the third, and it exists because the Vercel one reports a lint
+# failure as "Deployment has failed", which names nothing and sends the reader
+# looking at infrastructure.
 #
 # WHY THIS EXISTS. Before it, nothing re-ran these tests at any point. The five
 # test files in src/ were run only when someone typed `npm test`; package.json
@@ -65,25 +68,86 @@ jobs:
         env:
           CI: true
 
-      # NO LINT STEP YET, AND THE REASON IS THE DEBT THIS REPO IS CARRYING.
+      # THE LINT GATE, which this file previously carried only as a comment
+      # explaining why it could not exist yet. Both of that comment's
+      # preconditions are now met, and both were checked on `origin/main`
+      # rather than assumed:
       #
-      # In Create React App the lint gate IS the build: `react-scripts build`
-      # promotes warnings to errors when CI is truthy. Adding that step today
-      # would make this workflow red on arrival, because `main` currently has
-      # 32 lint warnings across 13 files -- the debt fe#13 clears (TD-01-27).
+      #   1. `main` had 32 lint warnings across 13 files, so this step would
+      #      have been red on arrival and would have reported pre-existing
+      #      debt rather than anything about the pull request. fe#13 cleared
+      #      them (TD-01-27).
+      #   2. `package.json` and `vercel.json` both prefixed the build with
+      #      `CI=false`, and a shell assignment prefix overrides the inherited
+      #      variable -- so `CI: true` here would have been DISCARDED, giving a
+      #      step named "lint gate" that gates nothing. fe#13 removed both.
+      #      Verified: the only `CI=false` left in this repository is the two
+      #      mentions in this file's own prose.
       #
-      # It would also be defeated anyway. `package.json` and `vercel.json` both
-      # prefix the build with `CI=false`, and a shell assignment prefix
-      # overrides the inherited variable, so `CI: true` in this file would be
-      # discarded. fe#13 removes both copies.
+      # In Create React App the lint gate IS the build -- `react-scripts build`
+      # promotes warnings to errors when CI is truthy. There is no separate
+      # lint script to call, which is why this step is a build.
       #
-      # So once fe#13 is merged, add:
-      #
-      #   - name: Build (lint gate)
-      #     run: npm run build
-      #     env:
-      #       CI: true
-      #
-      # and not before. Shipping it now would produce a red check that reports
-      # pre-existing debt rather than anything about the pull request, which is
-      # the fastest way to teach everyone to ignore a check.
+      # AND IT WAS MEASURED FAILING BEFORE IT SHIPPED. A gate nobody has
+      # watched fail is not known to be a gate; the exit codes are in the PR
+      # body. That is the same standard this suite's own tests are now held to.
+      - name: Build (lint gate)
+        run: npm run build
+        env:
+          CI: true
+
+  # THE FIRESTORE RULES SUITE, which until now was run by nothing (TD-01-63).
+  #
+  # `tests/firestore-rules/rules.test.js` has its own `package.json`, the root
+  # scripts are start/build/test/eject with no entry for it, and with no `jest`
+  # key Create React App collects from `src/` only. So `firestore` appeared
+  # zero times in this workflow and the suite ran only when a human typed the
+  # command by hand.
+  #
+  # WHY THAT MATTERED MORE THAN A SKIPPED TEST FILE: this suite covers the
+  # `clientUpdatableUserKeys()` allow-list and the `isAdminEmail()` gate in
+  # `firestore.rules`, which is the authorisation layer a backend payments P1
+  # (be#25) leaned on when it established that a client cannot mint its own
+  # trusted ids. The evidence was sound; its guard was unautomated. The real
+  # exposure is a future edit to `firestore.rules` going unnoticed -- NOT a
+  # weakness in that gate, and the distinction is QA's correction to my first
+  # framing of it.
+  #
+  # NO SECRETS AND NO CREDENTIAL, which is what makes this a job rather than a
+  # negotiation: `--project demo-draftengine` is a demo project id, the
+  # emulator is local to the runner, and the suite loads the rules itself with
+  # `readFileSync('../../firestore.rules')` rather than reaching for a
+  # deployed ruleset. It touches no real Firebase project.
+  #
+  # A SEPARATE JOB, not a step in `jest`, because it needs a Java runtime and
+  # an emulator process that the React suite has no use for -- and because a
+  # failure here means "the security rules changed" while a failure there
+  # means "the app changed". Those want different names in the checks list.
+  #
+  # `npm install`, not `npm ci`: `tests/firestore-rules/` has no lockfile.
+  # That is a real weakness -- the suite's dependencies are unpinned beyond
+  # their semver ranges, so this job can go red tomorrow on a transitive
+  # release with no change to this repository. Noted rather than fixed here,
+  # because committing a lockfile for it is a separate change with its own
+  # review surface.
+  firestore-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install the rules suite
+        run: npm install --prefix tests/firestore-rules
+
+      # Run from the repository root: `emulators:exec` needs `firebase.json`,
+      # which lives here and declares the `firestore` target.
+      - name: Run the rules suite against the Firestore emulator
+        run: >-
+          npx --yes firebase-tools@14.9.0 emulators:exec
+          --only firestore --project demo-draftengine
+          'npm --prefix tests/firestore-rules test'
