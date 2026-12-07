@@ -6,6 +6,25 @@
 # protection settings. That second step changes what can stop a release and is
 # the founder's call, deliberately left undone here. See TD-01-50.
 #
+# AND THIS IS THE ONLY REPO OF THE FOUR WHERE THAT STEP IS FREE. Branch
+# protection on a private repo needs a paid GitHub plan --
+# `GET /repos/.../branches/main/protection` answers 403 "Upgrade to GitHub Pro
+# or make this repository public" on scholarlyai-backend, dissertationai and
+# worldview-explorer. This repo is PUBLIC, so it answers 404 "Branch not
+# protected": available, just not configured. Found by QA and verified here.
+# If the founder wants to see what a required check feels like before paying
+# for three more, this is where it costs nothing.
+#
+# ONE THING THIS REPO ALREADY HAD, so that nobody reads the comment above as
+# "no check ever ran here": Vercel has reported a check on every pull request
+# for months. It runs `npm run build` and no tests, and until fe#13 it ran that
+# build with CI=false, so it could not fail for any lint warning either. QA's
+# phrasing is the one to keep -- a green check that could not fail and ran no
+# tests is worse than no check, because it occupies the place a reader looks
+# for assurance. Once fe#13 merges that same check becomes a real build gate,
+# which is the first genuine automated signal this repo has had; this workflow
+# is the second, and the first that runs a test.
+#
 # WHY THIS EXISTS. Before it, nothing re-ran these tests at any point. The five
 # test files in src/ were run only when someone typed `npm test`; package.json
 # declares a `test` script that no build or deploy command references, and
