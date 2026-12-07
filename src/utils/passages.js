@@ -13,21 +13,18 @@
  * quotation goes. Both rendered in italics inside quote marks with "p. N/A"
  * underneath.
  *
- * **The backend still produces all three.** This comment previously said it no
- * longer did, which was true-in-intent when written — the backend fix was
- * expected to merge alongside this filter — and became false when only the
- * frontend half landed. The fix is `scholarlyai-backend#14` (`582b0c1`), open
- * and awaiting merge; verified 2026-12-06 that each of the three strings still
- * occurs once on backend `main`. So until be#14 lands this filter stops these
- * passages being **displayed**, not being **written**.
+ * Why this filter exists, as a mechanism rather than a status: those fabricated
+ * passages are **already in Firestore** on entries saved while the backend was
+ * producing them, and **nothing migrates them**. This filter is what keeps those
+ * historical rows from rendering as quotations, and it stays load-bearing however
+ * the backend behaves.
  *
- * Entries saved earlier hold them in Firestore as well and **nothing migrates
- * them**, so even once be#14 merges this filter stays load-bearing for those
- * historical rows.
- *
- * The claim above is dated because it is about another repository's state: that
- * is exactly the kind of statement that rots silently beside code that still
- * works. Re-check it rather than trusting it.
+ * Deliberately NOT a claim about the backend's current state. That claim has
+ * flipped twice in eight days: true when first written, false once fe#10 shipped
+ * without be#14, true again when be#14 merged (2026-12-06). A comment tracking
+ * another repository's state goes stale without anything touching this file, and
+ * it had already misled one reader. For the backend's actual behaviour read
+ * `extract_notable_passages`; do not trust a sentence here.
  *
  * Deliberately narrow: a passage is dropped only when its page is explicitly
  * "N/A". A missing `page` is kept, because legitimate `key_quotes` entries have
