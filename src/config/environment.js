@@ -277,7 +277,9 @@ if (process.env.NODE_ENV !== 'test') {
   }
 }
 
-export default {
+// Named before exporting: an anonymous default export has no identity in a
+// stack trace or a debugger, which is what the lint rule is actually about.
+const environment = {
   validateEnvironment,
   getEnvironmentConfig,
   getValidationResults,
@@ -285,3 +287,5 @@ export default {
   isDevelopment,
   getFeatureFlags,
 };
+
+export default environment;
