@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -40,11 +40,18 @@ const BibliographyPage = () => {
   const [editForm, setEditForm] = useState({});
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  useEffect(() => {
-    fetchEntries();
-  }, [currentUser]);
-
-  const fetchEntries = async () => {
+  // Declared ABOVE the effect on purpose. The effect's dependency array is
+  // evaluated during render, so a `const fetchEntries` below it would be in its
+  // temporal dead zone and throw. The old code got away with the reverse order
+  // only because the effect BODY runs after render, and the dependency array
+  // named currentUser rather than the function.
+  //
+  // useCallback keyed on currentUser reproduces the old trigger exactly: the
+  // identity changes when, and only when, currentUser changes, which is what
+  // [currentUser] meant. Every setter it closes over is stable by React's
+  // contract, so nothing else belongs in the key. This is a lint fix, not a
+  // behaviour change.
+  const fetchEntries = useCallback(async () => {
     if (!currentUser) {
       setLoading(false);
       return;
@@ -68,7 +75,11 @@ const BibliographyPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentUser]);
+
+  useEffect(() => {
+    fetchEntries();
+  }, [fetchEntries]);
 
   const filteredEntries = entries.filter(entry => {
     const matchesSearch =
