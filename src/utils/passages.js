@@ -13,9 +13,18 @@
  * quotation goes. Both rendered in italics inside quote marks with "p. N/A"
  * underneath.
  *
- * The backend no longer produces either, but **entries saved before that fix
- * still hold them in Firestore and nothing migrates them**, so this filter is
- * what stops those historical rows from going on showing fabricated quotes.
+ * Why this filter exists, as a mechanism rather than a status: those fabricated
+ * passages are **already in Firestore** on entries saved while the backend was
+ * producing them, and **nothing migrates them**. This filter is what keeps those
+ * historical rows from rendering as quotations, and it stays load-bearing however
+ * the backend behaves.
+ *
+ * Deliberately NOT a claim about the backend's current state. That claim has
+ * flipped twice in eight days: true when first written, false once fe#10 shipped
+ * without be#14, true again when be#14 merged (2026-12-06). A comment tracking
+ * another repository's state goes stale without anything touching this file, and
+ * it had already misled one reader. For the backend's actual behaviour read
+ * `extract_notable_passages`; do not trust a sentence here.
  *
  * Deliberately narrow: a passage is dropped only when its page is explicitly
  * "N/A". A missing `page` is kept, because legitimate `key_quotes` entries have

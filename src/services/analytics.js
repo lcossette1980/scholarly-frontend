@@ -127,3 +127,11 @@ export const trackSourceLimitReached = () => safeTrack('source_limit_reached', {
 /** Upsell click (offer: plus|pro, location e.g. source_limit). */
 export const trackUpsellCtaClicked = (offer, location) =>
   safeTrack('upsell_cta_clicked', { offer, location });
+
+/** A5: a completed draft is shown with some sections as support placeholders. */
+export const trackDraftPartialFailureShown = (failed, total) =>
+  safeTrack('draft_partial_failure_shown', { failed, total });
+
+/** A5: user clicked a support mailto (context: partial_failure | failed_job). */
+export const trackSupportMailtoClicked = (context) =>
+  safeTrack('support_mailto_clicked', { context });
