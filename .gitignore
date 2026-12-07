@@ -23,8 +23,29 @@ yarn-debug.log*
 yarn-error.log*
 
 # Environment variables
+#
+# Keep every line in this block, and keep the ".env*" lines in the "# misc"
+# block above. They look like duplicates of each other. They are not, and
+# deleting either one to tidy up removes real protection:
+#   * ".env" is protected ONLY here -- it does not appear in "# misc" at all.
+#   * ".env.production.local" was, until 2026-11-29, protected ONLY in
+#     "# misc", because the line below had been joined onto the pglite log
+#     into the single dead pattern ".env.production.localpglite-debug.log",
+#     which matched no file at all.
+# That line is now repaired, so this block is complete on its own. Verify
+# with `git check-ignore -v .env .env.local .env.development.local
+# .env.test.local .env.production.local` before removing anything here.
+# Background: studio-ops TD-01-22.
 .env
 .env.local
 .env.development.local
 .env.test.local
-.env.production.localpglite-debug.log
+.env.production.local
+
+# Local debug logs written by the emulators and pglite
+pglite-debug.log
+firestore-debug.log
+
+# /node_modules above is root-anchored, so nested trees (e.g.
+# tests/firestore-rules/node_modules) were committable by a single `git add -A`.
+**/node_modules/
