@@ -1,0 +1,70 @@
+# Run the test suite on every pull request and on pushes to main.
+#
+# WHAT THIS DOES AND DOES NOT DO. It reports a pass or a fail on the pull
+# request. It does NOT block a merge: a red mark here still permits merging
+# until someone makes this check *required* in the repository's branch
+# protection settings. That second step changes what can stop a release and is
+# the founder's call, deliberately left undone here. See TD-01-50.
+#
+# WHY THIS EXISTS. Before it, nothing re-ran these tests at any point. The five
+# test files in src/ were run only when someone typed `npm test`; package.json
+# declares a `test` script that no build or deploy command references, and
+# vercel.json runs `npm run build` alone.
+#
+# NO SECRETS. src/config/environment.js skips its validation when
+# NODE_ENV === 'test', and the suite stubs its own network calls. If a test ever
+# needs a real credential to pass, that is a defect in the test, not a reason to
+# add a secret here.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # `npm ci` installs strictly from package-lock.json and fails if the
+      # lockfile and package.json disagree, so it also checks the lockfile is
+      # in sync. Verified against this commit before shipping.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the suite
+        run: npx react-scripts test --watchAll=false
+        env:
+          CI: true
+
+      # NO LINT STEP YET, AND THE REASON IS THE DEBT THIS REPO IS CARRYING.
+      #
+      # In Create React App the lint gate IS the build: `react-scripts build`
+      # promotes warnings to errors when CI is truthy. Adding that step today
+      # would make this workflow red on arrival, because `main` currently has
+      # 32 lint warnings across 13 files -- the debt fe#13 clears (TD-01-27).
+      #
+      # It would also be defeated anyway. `package.json` and `vercel.json` both
+      # prefix the build with `CI=false`, and a shell assignment prefix
+      # overrides the inherited variable, so `CI: true` in this file would be
+      # discarded. fe#13 removes both copies.
+      #
+      # So once fe#13 is merged, add:
+      #
+      #   - name: Build (lint gate)
+      #     run: npm run build
+      #     env:
+      #       CI: true
+      #
+      # and not before. Shipping it now would produce a red check that reports
+      # pre-existing debt rather than anything about the pull request, which is
+      # the fastest way to teach everyone to ignore a check.
