@@ -277,7 +277,12 @@ const CreateEntryPage = () => {
       if (!firstArticle) {
         throw new Error('No valid article selected');
       }
-      const response = await bibliographyAPI.uploadURL(firstArticle.url, researchFocus);
+      // `focus`, not `researchFocus`: the three sibling handlers (document
+      // upload, URL, DOI) all pass the trimmed value from getResearchFocus(),
+      // and this one computed it and then sent the raw state instead. The guard
+      // above already requires getResearchFocus() to be non-empty, so sending
+      // the untrimmed string was never the intent.
+      const response = await bibliographyAPI.uploadURL(firstArticle.url, focus);
       const { task_id } = response;
       setTaskId(task_id);
       pollProcessingStatus(task_id);
