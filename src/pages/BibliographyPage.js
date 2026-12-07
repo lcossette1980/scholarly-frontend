@@ -3,15 +3,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText,
-  Download,
-  Filter,
-  Check,
   Square,
   CheckSquare,
   ArrowLeft,
   BookOpen,
   List,
-  FileDown,
   Search,
   X,
   Trash2,
@@ -24,7 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { getUserBibliographyEntries, deleteBibliographyEntry } from '../services/bibliography';
 import { bibliographyAPI } from '../services/api';
 import { canAccessFeature } from '../services/stripe';
-import { FadeIn, StaggerChildren, StaggerItem } from '../components/motion';
+import { FadeIn } from '../components/motion';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import toast from 'react-hot-toast';
 import { exportToBibliography } from '../utils/exportUtils';
