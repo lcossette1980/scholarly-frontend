@@ -184,6 +184,17 @@ export const signInWithGoogle = async () => {
       case 'auth/network-request-failed':
         userFriendlyMessage = 'Network error. Please check your connection and try again.';
         break;
+      default:
+        // Deliberately nothing: `userFriendlyMessage` is initialised to
+        // `error.message` above, so an unrecognised code already falls through
+        // to Firebase's own text. Written out because `default-case` asks
+        // whether the omission was intended, and here it was.
+        //
+        // Worth knowing, but NOT changed here: that fall-through shows raw
+        // Firebase error text to the user. Replacing it with a generic message
+        // would be an improvement and a behaviour change, which makes it a
+        // product call rather than a lint fix.
+        break;
     }
     
     return { user: null, error: userFriendlyMessage };

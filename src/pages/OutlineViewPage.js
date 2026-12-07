@@ -42,6 +42,27 @@ const OutlineViewPage = () => {
     }
   }, [outline]);
 
+  // WHY THIS ONE IS SUPPRESSED RATHER THAN FIXED
+  //
+  // exhaustive-deps wants generateOutline in the dependency array. Complying
+  // means wrapping it in useCallback, and generateOutline closes over
+  // currentUser as well as topic and selectedEntries - so the callback's
+  // identity, and therefore this effect, would start changing whenever
+  // currentUser changes. This effect calls a billed outline-generation
+  // endpoint. Widening its trigger is a product decision, not a lint fix, so
+  // the sweep that cleared the other 31 warnings stops at this line.
+  //
+  // topic and selectedEntries are safe to depend on: both are destructured
+  // from location.state, which React Router keeps stable for the lifetime of a
+  // navigation, so they do not churn per render the way AnalyzePage's did.
+  // navigate is listed because react-router-dom v6 guarantees it is stable;
+  // it costs nothing and is simply correct.
+  //
+  // The behaviour-preserving fix is to stop keying generation on an effect at
+  // all - request once per (topic, selectedEntries) pair behind a ref, or read
+  // currentUser through a ref so it is not a dependency. Recorded as
+  // TD-01-42; do not "resolve" this comment by deleting the disable line.
+  //
   useEffect(() => {
     if (!topic || !selectedEntries) {
       toast.error('Missing topic or entries data');
@@ -50,7 +71,10 @@ const OutlineViewPage = () => {
     }
 
     generateOutline();
-  }, [topic, selectedEntries]);
+    // exhaustive-deps reports on the dependency array, so the suppression has
+    // to sit here rather than above the useEffect call.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topic, selectedEntries, navigate]);
 
   const generateOutline = async () => {
     if (!currentUser) {

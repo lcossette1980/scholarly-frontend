@@ -8,7 +8,6 @@ import {
   Quote,
   CheckCircle,
   Eye,
-  Edit,
   FileDown,
   Plus,
   Target,
@@ -21,7 +20,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { canCreateEntry } from '../services/stripe';
 import { saveBibliographyEntry } from '../services/bibliography';
-import { sanitizeBibliographyContent, cleanMarkdownFormatting } from '../utils/sanitization';
+import { cleanMarkdownFormatting } from '../utils/sanitization';
 import SampleProjectCard from '../components/SampleProjectCard';
 import { bibliographyAPI, healthCheck } from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -38,9 +37,15 @@ const CreateEntryPage = () => {
   const [currentProcessingStep, setCurrentProcessingStep] = useState(0);
   const [isDragOver, setIsDragOver] = useState(false);
   const [bibliographyEntry, setBibliographyEntry] = useState(null);
-  const [uploadedFile, setUploadedFile] = useState(null);
+  // Write-only state: the setter is called, the value is never read.
+  const [, setUploadedFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [taskId, setTaskId] = useState(null);
+  // Write-only state, and the name is shadowed: pollProcessingStatus and
+  // fetchResult both take a `taskId` PARAMETER, so every apparent read of this
+  // state is really a read of the argument passed in. Holing out the
+  // destructuring makes that explicit rather than leaving a variable that looks
+  // like the source of a value it never supplies.
+  const [, setTaskId] = useState(null);
   const [importTab, setImportTab] = useState('pdf');
   const [urlInput, setUrlInput] = useState('');
   const [doiInput, setDoiInput] = useState('');
@@ -272,7 +277,12 @@ const CreateEntryPage = () => {
       if (!firstArticle) {
         throw new Error('No valid article selected');
       }
-      const response = await bibliographyAPI.uploadURL(firstArticle.url, researchFocus);
+      // `focus`, not `researchFocus`: the three sibling handlers (document
+      // upload, URL, DOI) all pass the trimmed value from getResearchFocus(),
+      // and this one computed it and then sent the raw state instead. The guard
+      // above already requires getResearchFocus() to be non-empty, so sending
+      // the untrimmed string was never the intent.
+      const response = await bibliographyAPI.uploadURL(firstArticle.url, focus);
       const { task_id } = response;
       setTaskId(task_id);
       pollProcessingStatus(task_id);

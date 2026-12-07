@@ -4,7 +4,6 @@ import {
   Users,
   DollarSign,
   FileText,
-  TrendingUp,
   Mail,
   CheckCircle,
   Clock,
@@ -25,7 +24,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { adminAPI, isAdmin } from '../services/admin';
 import toast from 'react-hot-toast';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { FadeIn, StaggerChildren, StaggerItem, AnimatedCounter } from '../components/motion';
 import { motion, AnimatePresence } from 'framer-motion';

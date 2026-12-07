@@ -4,7 +4,6 @@ import {
   addDoc,
   query,
   where,
-  limit,
   getDocs,
   doc,
   getDoc,

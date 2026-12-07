@@ -2,25 +2,22 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  User,
   CreditCard,
   Shield,
   Trash2,
   Edit,
   Save,
   X,
-  Settings,
-  Crown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { createCustomerPortalSession, fixSubscription, SUBSCRIPTION_PLANS } from '../services/stripe';
+import { createCustomerPortalSession, fixSubscription } from '../services/stripe';
 import { getUserBibliographyEntries } from '../services/bibliography';
 import { resetPassword } from '../services/auth';
 import { updateProfile, signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../services/firebase';
 import toast from 'react-hot-toast';
-import { FadeIn, StaggerChildren, StaggerItem } from '../components/motion';
+import { StaggerChildren, StaggerItem } from '../components/motion';
 import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '../components/SEO';
 

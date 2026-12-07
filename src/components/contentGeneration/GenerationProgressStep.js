@@ -1,7 +1,7 @@
 // src/components/contentGeneration/GenerationProgressStep.js
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, CheckCircle, XCircle, FileText, Sparkles } from 'lucide-react';
+import { Loader, CheckCircle, XCircle, Sparkles } from 'lucide-react';
 import { contentGenerationAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { trackSupportMailtoClicked } from '../../services/analytics';

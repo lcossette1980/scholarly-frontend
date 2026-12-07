@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -23,8 +23,18 @@ const AnalyzePage = () => {
   const location = useLocation();
   const { currentUser } = useAuth();
 
-  // Get selected entries from navigation state
-  const selectedEntryData = location.state?.selectedEntries || [];
+  // Get selected entries from navigation state.
+  //
+  // useMemo is load-bearing, not cosmetic. `location.state?.selectedEntries || []`
+  // allocates a FRESH array on every render whenever the state is absent, so the
+  // redirect effect below - which lists selectedEntryData as a dependency - re-ran
+  // on every render. On the "arrived here with no selection" path that meant a
+  // toast per render, not one toast. Keying the memo on location.state gives the
+  // effect one stable value per navigation.
+  const selectedEntryData = useMemo(
+    () => location.state?.selectedEntries || [],
+    [location.state]
+  );
   const [outputType, setOutputType] = useState('article');
   const [numTopics, setNumTopics] = useState(5);
   const [focusArea, setFocusArea] = useState('');
